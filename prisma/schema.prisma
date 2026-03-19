@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "binary"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SectionType {
+  ABOUT
+  LIFE
+  CUSTOM
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERN
+  REMOTE
+}
+
+model Company {
+  id             String      @id @default(cuid())
+  name           String
+  slug           String      @unique
+  tagline        String?
+  about          String?
+  cultureVideoUrl String?
+  isPublished    Boolean     @default(false)
+  brandingConfig Json
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  recruiters     Recruiter[]
+  jobs           Job[]
+  sections       Section[]
+  pageViews      PageView[]
+
+  @@index([slug])
+}
+
+model Recruiter {
+  id           String   @id @default(cuid())
+  companyId    String
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  companyId   String
+  title       String
+  location    String
+  type        JobType
+  description String
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, isPublished])
+  @@index([companyId, location])
+  @@index([companyId, type])
+  @@index([title])
+}
+
+model Section {
+  id         String      @id @default(cuid())
+  companyId  String
+  type       SectionType
+  title      String
+  content    Json
+  order      Int
+  isVisible  Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, order])
+}
+
+model PageView {
+  id        String   @id @default(cuid())
+  companyId String
+  path      String
+  viewedAt  DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, viewedAt])
+}
